@@ -1,0 +1,13 @@
+{
+  "id": "com.elevatorrobot.meetups",
+  "name": "Business Meetups",
+  "description": "Find in-person founder mixers and business networking, starting in Austin, TX.",
+  "version": "0.1.1",
+  "homepage_url": "https://github.com/Elevator-Robot/mattermost-plugin-meetups",
+  "support_url": "https://github.com/Elevator-Robot/mattermost-plugin-meetups/issues",
+  "release_notes_url": "https://github.com/Elevator-Robot/mattermost-plugin-meetups/releases",
+  "icon_path": "assets/icon.svg",
+  "min_server_version": "11.7.0",
+  "server": {"executables": {"linux-amd64": "server/plugin-linux-amd64", "linux-arm64": "server/plugin-linux-arm64"}},
+  "webapp": {"bundle_path": "webapp/main.js"}
+}

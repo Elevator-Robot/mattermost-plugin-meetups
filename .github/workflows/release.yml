@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - name: Verify release version
+        run: node -e 'const p=require("./plugin.json"); if(process.env.GITHUB_REF_NAME !== `v${p.version}`) process.exit(1)'
+      - run: make setup
+      - name: Install browser
+        run: |
+          if test -f webapp/package.json; then cd webapp; fi
+          npx playwright install --with-deps chromium
+          browser=$(find "$HOME/.cache/ms-playwright" -path '*/chrome-linux*/chrome' -type f | head -n 1)
+          test -n "$browser"
+          echo "CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$browser" >> "$GITHUB_ENV"
+      - run: make test security dist
+      - name: Publish bundle and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bundle=$(node -p 'const p=require("./plugin.json"); `dist/${p.id}-${p.version}.tar.gz`')
+          gh release create "$GITHUB_REF_NAME" "$bundle" "$bundle.sha256" --verify-tag --generate-notes --prerelease
