@@ -2,17 +2,26 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build or retry
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
@@ -20,7 +29,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Verify release version
-        run: node -e 'const p=require("./plugin.json"); if(process.env.GITHUB_REF_NAME !== `v${p.version}`) process.exit(1)'
+        run: node -e 'const p=require("./plugin.json"); if(process.env.RELEASE_TAG !== `v${p.version}`) process.exit(1)'
       - run: make setup
       - name: Install browser
         run: |
@@ -36,4 +45,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           bundle=$(node -p 'const p=require("./plugin.json"); `dist/${p.id}-${p.version}.tar.gz`')
-          gh release create "$GITHUB_REF_NAME" "$bundle" "$bundle.sha256" --verify-tag --generate-notes --prerelease
+          gh release create "$RELEASE_TAG" "$bundle" "$bundle.sha256" --verify-tag --generate-notes --prerelease
